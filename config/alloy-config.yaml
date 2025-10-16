@@ -1,0 +1,44 @@
+metrics {
+  receiver.prometheus "default" {
+    targets = ["prometheus:9090"]
+  }
+  exporter.prometheus_remote_write "default" {
+    endpoint = "http://prometheus:9090/api/v1/write"
+  }
+}
+
+logs {
+  receiver.filelog "default" {
+    include = ["/var/log/*.log"]
+  }
+  exporter.loki "default" {
+    endpoint = "http://loki:3100/loki/api/v1/push"
+  }
+}
+
+traces {
+  receiver.otlp "default" {
+    protocols = {
+      grpc = {},
+      http = {}
+    }
+  }
+  exporter.otlp "default" {
+    endpoint = "http://tempo:4317"
+  }
+}
+
+service {
+  pipeline.metrics {
+    receivers = [metrics.receiver.prometheus.default]
+    exporters = [metrics.exporter.prometheus_remote_write.default]
+  }
+  pipeline.logs {
+    receivers = [logs.receiver.filelog.default]
+    exporters = [logs.exporter.loki.default]
+  }
+  pipeline.traces {
+    receivers = [traces.receiver.otlp.default]
+    exporters = [traces.exporter.otlp.default]
+  }
+}
